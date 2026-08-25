@@ -3,7 +3,7 @@
 // @namespace    https://greasyfork.org.cn/zh-CN/users/193133-pana
 // @version      5.0.0
 // @description  按用户名/关键字/正则屏蔽B站视频、评论、动态；右下角悬浮按钮打开设置面板；无外部依赖，适配新版B站
-// @author       pana (重构)
+// @author       pana (Reconstructed by nanatuo)
 // @match        *://www.bilibili.com/*
 // @match        *://search.bilibili.com/*
 // @match        *://live.bilibili.com/*
