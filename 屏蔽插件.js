@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         哔哩哔哩 - 屏蔽指定内容 (重构版)
 // @namespace    https://greasyfork.org.cn/zh-CN/users/193133-pana
-// @version      5.0.4
+// @version      5.0.5
 // @description  按用户名/关键字/正则屏蔽B站视频、评论、动态；油猴菜单「打开屏蔽设置」打开设置面板；无外部依赖，适配新版B站
 // @author       pana (Reconstructed by nanatuo)
 // @match        *://www.bilibili.com/*
@@ -895,7 +895,7 @@
         </div>
         <ul data-list="whitelistArray"></ul>
 
-        <h4>黑名单（用户名 / 粉丝勋章名）</h4>
+        <h4>黑名单（用户名）</h4>
         <div class="row">
           <input type="text" id="in-usernameArray" placeholder="用户名，多个用逗号分隔">
           <button data-add="usernameArray">+</button>
