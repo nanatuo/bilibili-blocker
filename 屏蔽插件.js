@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         哔哩哔哩 - 屏蔽指定内容 (重构版)
 // @namespace    https://greasyfork.org.cn/zh-CN/users/193133-pana
-// @version      5.0.3
-// @description  按用户名/关键字/正则屏蔽B站视频、评论、动态；右下角悬浮按钮打开设置面板；无外部依赖，适配新版B站
+// @version      5.0.4
+// @description  按用户名/关键字/正则屏蔽B站视频、评论、动态；油猴菜单「打开屏蔽设置」打开设置面板；无外部依赖，适配新版B站
 // @author       pana (Reconstructed by nanatuo)
 // @match        *://www.bilibili.com/*
 // @match        *://search.bilibili.com/*
@@ -731,12 +731,10 @@
       }
     },
 
-    // body 出现后：立即首次屏蔽 + 挂载 UI + 设置正式 observer
+    // body 出现后：立即首次屏蔽 + 设置正式 observer
     _onBodyReady() {
       // 立即执行屏蔽（在浏览器首次渲染卡片前）
       this.run();
-      // 挂载悬浮按钮和面板
-      UI.createFloatingButton();
       // 设置正式 observer 监听后续 DOM 变更
       this._setupMainObserver();
     },
@@ -837,17 +835,8 @@
   const UI = {
     injectStyles() {
       const css = `
-        #bili-blocker-fab {
-          position: fixed; right: 16px; bottom: 16px; z-index: 100000;
-          width: 40px; height: 40px; border-radius: 50%;
-          background: #fb7299; color: #fff; font-size: 12px;
-          display: flex; align-items: center; justify-content: center;
-          cursor: pointer; opacity: 0.55; transition: opacity .2s;
-          box-shadow: 0 2px 8px rgba(0,0,0,.2); user-select: none;
-        }
-        #bili-blocker-fab:hover { opacity: 1; }
         #bili-blocker-panel {
-          position: fixed; right: 16px; bottom: 64px; z-index: 100001;
+          position: fixed; right: 16px; bottom: 16px; z-index: 100001;
           width: 380px; max-height: 80vh; overflow: auto;
           background: #fff; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,.15);
           font: 13px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
@@ -872,23 +861,6 @@
       const style = document.createElement('style');
       style.textContent = css;
       (document.head || document.documentElement).appendChild(style);
-    },
-
-    createFloatingButton() {
-      const fab = () => {
-        const btn = document.createElement('div');
-        btn.id = 'bili-blocker-fab';
-        btn.textContent = '屏蔽';
-        btn.title = '点击打开哔哩哔哩屏蔽设置';
-        btn.addEventListener('click', () => this.togglePanel());
-        return btn;
-      };
-      const mount = () => {
-        if (!document.body) { setTimeout(mount, 50); return; }
-        document.body.appendChild(fab());
-        this.createPanel();
-      };
-      mount();
     },
 
     createPanel() {
@@ -1075,6 +1047,7 @@
     },
 
     togglePanel(force) {
+      if (!document.getElementById('bili-blocker-panel')) this.createPanel();
       const panel = document.getElementById('bili-blocker-panel');
       if (!panel) return;
       const show = typeof force === 'boolean' ? force : panel.classList.contains('show') === false;
