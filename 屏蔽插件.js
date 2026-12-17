@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         哔哩哔哩 - 屏蔽指定内容 (重构版)
 // @namespace    https://greasyfork.org.cn/zh-CN/users/193133-pana
-// @version      5.0.0
+// @version      5.0.3
 // @description  按用户名/关键字/正则屏蔽B站视频、评论、动态；右下角悬浮按钮打开设置面板；无外部依赖，适配新版B站
 // @author       pana (Reconstructed by nanatuo)
 // @match        *://www.bilibili.com/*
@@ -339,25 +339,41 @@
     {
       urls: ['www.bilibili.com/video/', 'www.bilibili.com/bangumi/'],
       index: ['.recommend-video-card', '.video-page-card-small', '.rec-list li', '.video-card-reco'],
-      user: ['.recommend-video-card__up', '.up-name', 'p.up', '.up'],
+      user: ['.recommend-video-card__up', '.upname .name', '.upname', '.up-name', 'p.up', '.up'],
       text: ['.recommend-video-card__title', '.video-name', '.title', 'p.title'],
       ctx: {},
     },
-    // ---- 搜索页：视频 ----
+    // ---- 搜索页：视频（新版：.bili-video-card） ----
     {
       urls: ['search.bilibili.com'],
-      index: ['.video-search-item', '.bui-video-card', '.video-item'],
-      user: ['.bui-video-card__nickname', '.up-name a', 'a.up-name'],
-      text: ['.bui-video-card__title', '.video-name', 'a.title'],
+      index: ['.bili-video-card', '.video-search-item', '.bui-video-card', '.video-item'],
+      user: ['.bili-video-card__info--author', '.bui-video-card__nickname', '.up-name a', 'a.up-name'],
+      text: ['.bili-video-card__info--tit', '.bui-video-card__title', '.video-name', 'a.title'],
       ctx: {},
     },
-    // ---- 搜索页：直播 ----
+    // ---- 搜索页：直播（新版：.bili-live-card） ----
     {
       urls: ['search.bilibili.com'],
-      index: ['.live-room-item', '.live-user-item'],
-      user: ['.uname span', '.uname'],
-      text: ['.item-title', '.room-title'],
+      index: ['.bili-live-card', '.live-room-item', '.live-user-item'],
+      user: ['.bili-live-card__info--uname', '.bili-live-card__info--author', '.uname span', '.uname'],
+      text: ['.bili-live-card__info--tit', '.item-title', '.room-title'],
       ctx: { isLive: true },
+    },
+    // ---- 首页：直播卡片（新版：.bili-live-card） ----
+    {
+      urls: ['www.bilibili.com'],
+      index: ['.bili-live-card'],
+      user: ['.bili-live-card__info--uname', '.bili-live-card__info--author'],
+      text: ['.bili-live-card__info--tit'],
+      ctx: { isLive: true },
+    },
+    // ---- 空间页：投稿视频（新版：.bili-video-card，无作者节点） ----
+    {
+      urls: ['space.bilibili.com'],
+      index: ['.bili-video-card'],
+      user: ['.bili-video-card__info--author', '.up-name'],
+      text: ['.bili-video-card__title', '.bili-video-card__info--tit'],
+      ctx: {},
     },
     // ---- 搜索页：相薄 ----
     {
@@ -371,7 +387,8 @@
     {
       urls: ['live.bilibili.com'],
       index: [
-        'a[class*="Item_card-item"]',     // 新版分区/首页直播卡片
+        'a[class*="Item_card-item"]',     // 分区页卡片（CSS Modules 带哈希）
+        'a[href*="live.bilibili.com/"][class~="group"][class~="block"]', // 直播首页新版卡片（Tailwind 工具类）
         '[class*="live-room-card"]',      // 其他新版直播卡片
         '.room-card-wrapper',             // 旧版兼容
         '.ysly-room-ctnr li',
@@ -380,14 +397,16 @@
         '.live-rank-item',
       ],
       user: [
-        '[class*="Item_nickName"]',       // 新版用户名
+        '[class*="Item_nickName"]',       // 分区页用户名
+        'span.min-w-0.truncate',          // 直播首页新版主播名
         '[class*="Item_uname"]',
         '.room-anchor > span',
         '.uname',
         'div.txt > p',
       ],
       text: [
-        '[class*="Item_roomTitle"]',      // 新版直播间标题
+        '[class*="Item_roomTitle"]',      // 分区页直播间标题
+        'span[class*="text-14px"]',       // 直播首页新版标题
         '[class*="Item_title"]',
         '.room-title',
         '.room-name',
@@ -449,7 +468,19 @@
     } else if (Matcher.matchUsername(username, rule.ctx) || Matcher.matchText(textValue, { ...rule.ctx, sourceText })) {
       shouldHide = true;
     }
-    Utils.hideNode(node, shouldHide);
+    Utils.hideNode(resolveHideTarget(node), shouldHide);
+  }
+
+  // 找到卡片所在的外层占位壳（单子节点的包裹层），隐藏它避免网格留白
+  // 例：搜索页 .bili-video-card → div.col_3...mb_x40；首页 .bili-video-card → .bili-feed-card / .feed-card
+  function resolveHideTarget(node) {
+    let target = node;
+    for (let i = 0; i < 4; i++) {
+      const p = target.parentElement;
+      if (!p || p === document.body || p.children.length !== 1) break;
+      target = p;
+    }
+    return target;
   }
 
   // 对一组选择器执行
